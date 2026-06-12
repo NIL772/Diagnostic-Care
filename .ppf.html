@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive PPF — Production Possibility Frontier</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #f4f6fb;
+      min-height: 100vh;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    .container {
+      background: #ffffff;
+      border-radius: 16px;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.10);
+      padding: 2rem;
+      max-width: 760px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 20px;
+      font-weight: 600;
+      color: #1a2b4a;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 1.2rem;
+    }
+
+    #ppf-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 1rem;
+      font-size: 12px;
+      color: #555;
+      align-items: center;
+    }
+
+    .leg {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .leg-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    #ppf-canvas {
+      cursor: crosshair;
+      display: block;
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #e8ecf4;
+      touch-action: none;
+    }
+
+    #ppf-hint {
+      font-size: 12px;
+      color: #aaa;
+      text-align: center;
+      margin-top: 8px;
+      margin-bottom: 10px;
+    }
+
+    #ppf-info {
+      margin-top: 1rem;
+      min-height: 90px;
+      border-radius: 12px;
+      border: 1.5px solid #e8ecf4;
+      background: #f8faff;
+      padding: 1rem 1.25rem;
+      transition: border-color 0.25s, background 0.25s;
+    }
+
+    #ppf-info.on-ppf    { border-color: #378ADD; background: #f0f7ff; }
+    #ppf-info.attainable  { border-color: #1D9E75; background: #f0fff8; }
+    #ppf-info.unattainable { border-color: #E24B4A; background: #fff4f4; }
+
+    #ppf-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 12px;
+      border-radius: 20px;
+      margin-bottom: 8px;
+      letter-spacing: 0.3px;
+    }
+
+    .badge-on  { background: #ddeeff; color: #185FA5; }
+    .badge-in  { background: #d6f5ea; color: #0F6E56; }
+    .badge-out { background: #fde8e8; color: #A32D2D; }
+
+    #ppf-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a2b4a;
+      margin: 0 0 5px;
+    }
+
+    #ppf-desc {
+      font-size: 13px;
+      color: #555;
+      margin: 0;
+      line-height: 1.7;
+    }
+
+    .points-guide {
+      margin-top: 1.2rem;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 8px;
+    }
+
+    .pt-card {
+      border: 1px solid #e8ecf4;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #444;
+      background: #fafbff;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .pt-card:hover { border-color: #378ADD; background: #f0f7ff; }
+    .pt-card strong { display: block; font-size: 13px; margin-bottom: 2px; color: #1a2b4a; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>Production Possibility Frontier (PPF)</h1>
+  <p class="subtitle">Interactive Explorer — touch or click anywhere on the graph to learn what each region means</p>
+
+  <div id="ppf-legend">
+    <div class="leg"><div class="leg-dot" style="background:#378ADD"></div> On the PPF — fully efficient</div>
+    <div class="leg"><div class="leg-dot" style="background:#1D9E75"></div> Inside — attainable, inefficient</div>
+    <div class="leg"><div class="leg-dot" style="background:#E24B4A"></div> Outside — unattainable</div>
+  </div>
+
+  <canvas id="ppf-canvas" aria-label="Interactive Production Possibility Frontier"></canvas>
+
+  <p id="ppf-hint">&#128070; Click or touch anywhere on the graph to explore</p>
+
+  <div id="ppf-info">
+    <span id="ppf-badge" class="badge-on">On the PPF</span>
+    <p id="ppf-title">Welcome — explore the PPF!</p>
+    <p id="ppf-desc">Click any point on the curve, inside it, or beyond it to understand what it means economically. The curve shows every possible combination of Guns and Butter an economy can produce at full efficiency.</p>
+  </div>
+
+  <div class="points-guide">
+    <div class="pt-card" onclick="clickNamedPoint('A')"><strong>Point A</strong> 150 Guns, 0 Butter</div>
+    <div class="pt-card" onclick="clickNamedPoint('B')"><strong>Point B</strong> 120 Guns, 40 Butter</div>
+    <div class="pt-card" onclick="clickNamedPoint('C')"><strong>Point C</strong> 80 Guns, 80 Butter</div>
+    <div class="pt-card" onclick="clickNamedPoint('D')"><strong>Point D</strong> 40 Guns, 110 Butter</div>
+    <div class="pt-card" onclick="clickNamedPoint('E')"><strong>Point E</strong> 0 Guns, 130 Butter</div>
+    <div class="pt-card" onclick="clickNamedPoint('X')"><strong>Point X</strong> Inside — Inefficient</div>
+    <div class="pt-card" onclick="clickNamedPoint('Y')"><strong>Point Y</strong> Outside — Unattainable</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const canvas = document.getElementById('ppf-canvas');
+  const ctx = canvas.getContext('2d');
+  const info = document.getElementById('ppf-info');
+  const badge = document.getElementById('ppf-badge');
+  const titleEl = document.getElementById('ppf-title');
+  const descEl = document.getElementById('ppf-desc');
+
+  const PAD = { l: 62, r: 30, t: 30, b: 55 };
+  const W = 700, H = 430;
+  canvas.width = W;
+  canvas.height = H;
+
+  const MAX_X = 150, MAX_Y = 130;
+
+  function ppfY(x) {
+    if (x < 0 || x > MAX_X) return null;
+    return MAX_Y * Math.sqrt(1 - Math.pow(x / MAX_X, 2));
+  }
+
+  function toCanvas(gx, gy) {
+    return {
+      cx: PAD.l + (gx / MAX_X) * (W - PAD.l - PAD.r),
+      cy: PAD.t + ((MAX_Y - gy) / MAX_Y) * (H - PAD.t - PAD.b)
+    };
+  }
+
+  function fromCanvas(cx, cy) {
+    return {
+      gx: ((cx - PAD.l) / (W - PAD.l - PAD.r)) * MAX_X,
+      gy: MAX_Y - ((cy - PAD.t) / (H - PAD.t - PAD.b)) * MAX_Y
+    };
+  }
+
+  const NAMED_POINTS = [
+    { id: 'A', gx: 150, label: 'Point A', note: 'All Guns, no Butter. Economy devotes 100% of resources to Guns. Fully efficient — on the PPF.' },
+    { id: 'B', gx: 120, label: 'Point B', note: 'Producing 120 Guns & 40 Butter. Gun-heavy but balanced allocation. Fully efficient — on the PPF.' },
+    { id: 'C', gx: 80,  label: 'Point C', note: 'Producing 80 Guns & 80 Butter. Equal allocation. Fully efficient — on the PPF.' },
+    { id: 'D', gx: 40,  label: 'Point D', note: 'Producing 40 Guns & 110 Butter. Butter-heavy allocation. Fully efficient — on the PPF.' },
+    { id: 'E', gx: 0,   label: 'Point E', note: 'All Butter, no Guns. Economy devotes 100% of resources to Butter. Fully efficient — on the PPF.' },
+    { id: 'X', gx: 60,  gyOverride: 50, label: 'Point X (Inefficient)', note: 'INSIDE the PPF — attainable but wasteful. Resources are idle: unemployment, underused capital. The economy could produce more without giving anything up.' },
+    { id: 'Y', gx: 100, gyOverride: 100, label: 'Point Y (Unattainable)', note: 'OUTSIDE the PPF — currently impossible. Requires economic growth: better technology, more resources, improved education, or increased capital investment to shift the PPF outward.' },
+  ];
+
+  NAMED_POINTS.forEach(p => {
+    p.gy = p.gyOverride !== undefined ? p.gyOverride : ppfY(p.gx);
+  });
+
+  let hoveredPoint = null;
+  let mousePos = null;
+  let pulse = 0;
+
+  function getRegion(gx, gy) {
+    const cy = ppfY(gx);
+    if (cy === null) return 'unattainable';
+    if (gy > cy + 4) return 'unattainable';
+    if (gy < cy - 4) return 'attainable';
+    return 'on-ppf';
+  }
+
+  function findNearestNamed(gx, gy) {
+    let best = null, bestD = Infinity;
+    for (const p of NAMED_POINTS) {
+      const d = Math.hypot(gx - p.gx, gy - p.gy);
+      if (d < bestD) { bestD = d; best = p; }
+    }
+    return bestD < 18 ? best : null;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Background
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, W, H);
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(0,0,0,0.05)';
+    ctx.lineWidth = 0.8;
+    for (let gx = 0; gx <= MAX_X; gx += 30) {
+      const { cx } = toCanvas(gx, 0);
+      ctx.beginPath(); ctx.moveTo(cx, PAD.t); ctx.lineTo(cx, H - PAD.b); ctx.stroke();
+    }
+    for (let gy = 0; gy <= MAX_Y; gy += 30) {
+      const { cy } = toCanvas(0, gy);
+      ctx.beginPath(); ctx.moveTo(PAD.l, cy); ctx.lineTo(W - PAD.r, cy); ctx.stroke();
+    }
+
+    // Unattainable region (light red above curve)
+    ctx.beginPath();
+    ctx.moveTo(toCanvas(0, MAX_Y).cx, toCanvas(0, MAX_Y).cy);
+    for (let gx = 0; gx <= MAX_X; gx += 1) {
+      const { cx, cy } = toCanvas(gx, ppfY(gx));
+      ctx.lineTo(cx, cy);
+    }
+    ctx.lineTo(toCanvas(MAX_X, 0).cx, toCanvas(MAX_X, 0).cy);
+    ctx.lineTo(W - PAD.r, H - PAD.b);
+    ctx.lineTo(W - PAD.r, PAD.t);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(226,75,74,0.06)';
+    ctx.fill();
+
+    // Attainable region (light green below curve)
+    ctx.beginPath();
+    ctx.moveTo(toCanvas(0, MAX_Y).cx, toCanvas(0, MAX_Y).cy);
+    for (let gx = 0; gx <= MAX_X; gx += 1) {
+      const { cx, cy } = toCanvas(gx, ppfY(gx));
+      ctx.lineTo(cx, cy);
+    }
+    ctx.lineTo(toCanvas(MAX_X, 0).cx, toCanvas(MAX_X, 0).cy);
+    ctx.lineTo(PAD.l, H - PAD.b);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(29,158,117,0.07)';
+    ctx.fill();
+
+    // PPF curve line
+    ctx.beginPath();
+    for (let gx = 0; gx <= MAX_X; gx += 1) {
+      const { cx, cy } = toCanvas(gx, ppfY(gx));
+      gx === 0 ? ctx.moveTo(cx, cy) : ctx.lineTo(cx, cy);
+    }
+    ctx.strokeStyle = '#378ADD';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Axes
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(PAD.l, PAD.t);
+    ctx.lineTo(PAD.l, H - PAD.b);
+    ctx.lineTo(W - PAD.r, H - PAD.b);
+    ctx.stroke();
+
+    // Axis labels (numbers)
+    ctx.fillStyle = '#666';
+    ctx.font = '12px Segoe UI, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    for (let gx = 0; gx <= MAX_X; gx += 30) {
+      const { cx } = toCanvas(gx, 0);
+      ctx.fillText(gx, cx, H - PAD.b + 20);
+    }
+    ctx.textAlign = 'right';
+    for (let gy = 0; gy <= MAX_Y; gy += 30) {
+      const { cy } = toCanvas(0, gy);
+      ctx.fillText(gy, PAD.l - 8, cy + 4);
+    }
+
+    // Axis titles
+    ctx.fillStyle = '#888';
+    ctx.font = '13px Segoe UI, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Guns (units)', W / 2, H - 8);
+    ctx.save();
+    ctx.translate(14, H / 2);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('Butter (units)', 0, 0);
+    ctx.restore();
+
+    // Region labels
+    ctx.font = '11px Segoe UI, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(226,75,74,0.5)';
+    ctx.fillText('UNATTAINABLE', W - PAD.r - 65, PAD.t + 24);
+    ctx.fillStyle = 'rgba(29,158,117,0.6)';
+    ctx.fillText('ATTAINABLE', PAD.l + 60, H - PAD.b - 20);
+
+    // Named points
+    for (const p of NAMED_POINTS) {
+      const { cx, cy } = toCanvas(p.gx, p.gy);
+      const isHov = hoveredPoint && hoveredPoint.id === p.id;
+      const isOnCurve = p.gyOverride === undefined;
+      const isInside = p.gyOverride !== undefined && p.gy < ppfY(p.gx);
+      const col = isOnCurve ? '#378ADD' : isInside ? '#1D9E75' : '#E24B4A';
+      const r = isHov ? 10 + Math.sin(pulse * 0.08) * 2 : 7;
+
+      // Glow ring
+      ctx.beginPath(); ctx.arc(cx, cy, r + 5, 0, Math.PI * 2);
+      ctx.fillStyle = col + (isHov ? '35' : '18'); ctx.fill();
+
+      // Main dot
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.fillStyle = col; ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Label
+      ctx.fillStyle = isHov ? col : '#333';
+      ctx.font = isHov ? 'bold 13px Segoe UI, Arial' : '12px Segoe UI, Arial';
+      ctx.textAlign = 'left';
+      const dx = isOnCurve ? 14 : 14;
+      const dy = isOnCurve ? -10 : (isInside ? 14 : -10);
+      ctx.fillText(p.id, cx + dx, cy + dy);
+    }
+
+    // Live crosshair cursor dot
+    if (mousePos && !hoveredPoint) {
+      const { gx, gy } = fromCanvas(mousePos.cx, mousePos.cy);
+      if (gx >= 0 && gx <= MAX_X && gy >= 0 && gy <= MAX_Y) {
+        const { cx, cy } = toCanvas(gx, gy);
+        const region = getRegion(gx, gy);
+        const col = region === 'on-ppf' ? '#378ADD' : region === 'attainable' ? '#1D9E75' : '#E24B4A';
+
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = col + '55'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(cx, H - PAD.b); ctx.lineTo(cx, cy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(PAD.l, cy); ctx.lineTo(cx, cy); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+        ctx.fillStyle = '#555'; ctx.font = '11px Segoe UI, Arial'; ctx.textAlign = 'center';
+        ctx.fillText(Math.round(gx), cx, H - PAD.b + 20);
+        ctx.textAlign = 'right';
+        ctx.fillText(Math.round(gy), PAD.l - 8, cy + 4);
+      }
+    }
+  }
+
+  function loop() {
+    pulse++;
+    draw();
+    requestAnimationFrame(loop);
+  }
+  loop();
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = W / rect.width;
+    const scaleY = H / rect.height;
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    return {
+      cx: (clientX - rect.left) * scaleX,
+      cy: (clientY - rect.top) * scaleY
+    };
+  }
+
+  function handleMove(e) {
+    e.preventDefault();
+    const pos = getPos(e);
+    mousePos = pos;
+    const { gx, gy } = fromCanvas(pos.cx, pos.cy);
+    hoveredPoint = findNearestNamed(gx, gy);
+  }
+
+  function handleClick(e) {
+    e.preventDefault();
+    const pos = getPos(e);
+    const { gx, gy } = fromCanvas(pos.cx, pos.cy);
+    if (gx < -5 || gx > MAX_X + 5 || gy < -5 || gy > MAX_Y + 15) return;
+
+    const named = findNearestNamed(gx, gy);
+
+    if (named) {
+      const isOnCurve = named.gyOverride === undefined;
+      const isInside = named.gyOverride !== undefined && named.gy < ppfY(named.gx);
+      const region = isOnCurve ? 'on-ppf' : isInside ? 'attainable' : 'unattainable';
+      setInfo(region, named.label + ` (Guns: ${Math.round(named.gx)}, Butter: ${Math.round(named.gy)})`, named.note);
+    } else {
+      const region = getRegion(gx, gy);
+      const curveY = ppfY(gx);
+      if (region === 'on-ppf') {
+        setInfo('on-ppf',
+          `On the PPF — (Guns: ${Math.round(gx)}, Butter: ${Math.round(gy)})`,
+          `This point is ON the Production Possibility Frontier. All resources are fully and efficiently used — zero waste. To produce more Butter, the economy must sacrifice some Guns (this sacrifice is the Opportunity Cost).`);
+      } else if (region === 'attainable') {
+        setInfo('attainable',
+          `Inside the PPF — Attainable but Inefficient (Guns: ${Math.round(gx)}, Butter: ${Math.round(gy)})`,
+          `This combination is achievable but wasteful. Resources such as labour or capital are sitting idle. With better utilisation, the economy could reach up to ${Math.round(curveY)} units of Butter at this Guns level — without giving anything up. This typically indicates unemployment or a recession.`);
+      } else {
+        setInfo('unattainable',
+          `Outside the PPF — Unattainable (Guns: ${Math.round(gx)}, Butter: ${Math.round(gy)})`,
+          `This combination is currently IMPOSSIBLE with the economy's existing resources and technology. To reach here, the entire PPF must shift outward — which requires economic growth: new technology, discovery of resources, improved education, or increased capital investment.`);
+      }
+    }
+  }
+
+  function setInfo(region, t, d) {
+    info.className = region;
+    const map = {
+      'on-ppf':      ['On the PPF', 'badge-on'],
+      'attainable':  ['Attainable (Inside)', 'badge-in'],
+      'unattainable':['Unattainable (Outside)', 'badge-out']
+    };
+    badge.textContent = map[region][0];
+    badge.className = map[region][1];
+    titleEl.textContent = t;
+    descEl.textContent = d;
+  }
+
+  canvas.addEventListener('mousemove', handleMove);
+  canvas.addEventListener('touchmove', handleMove, { passive: false });
+  canvas.addEventListener('click', handleClick);
+  canvas.addEventListener('touchend', e => {
+    e.preventDefault();
+    if (e.changedTouches && e.changedTouches[0]) {
+      const t = e.changedTouches[0];
+      handleClick({ preventDefault: () => {}, touches: [t], clientX: t.clientX, clientY: t.clientY });
+    }
+  }, { passive: false });
+  canvas.addEventListener('mouseleave', () => { mousePos = null; hoveredPoint = null; });
+
+  window.clickNamedPoint = function(id) {
+    const p = NAMED_POINTS.find(x => x.id === id);
+    if (!p) return;
+    const isOnCurve = p.gyOverride === undefined;
+    const isInside = p.gyOverride !== undefined && p.gy < ppfY(p.gx);
+    const region = isOnCurve ? 'on-ppf' : isInside ? 'attainable' : 'unattainable';
+    setInfo(region, p.label + ` (Guns: ${Math.round(p.gx)}, Butter: ${Math.round(p.gy)})`, p.note);
+  };
+})();
+</script>
+
+</body>
+</html>
